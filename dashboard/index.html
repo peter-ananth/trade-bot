@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Binance Futures Testnet Trading Dashboard – real-time monitoring and order execution.">
+    <title>Trading Bot Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ── Ambient background glow ─────────────────────────── -->
+    <div class="bg-glow bg-glow--1"></div>
+    <div class="bg-glow bg-glow--2"></div>
+    <div class="bg-glow bg-glow--3"></div>
+
+    <!-- ── Header ──────────────────────────────────────────── -->
+    <header class="header" id="header">
+        <div class="header__brand">
+            <div class="header__logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <rect width="32" height="32" rx="8" fill="url(#logo-grad)"/>
+                    <path d="M16 6L22 10V14L16 18L10 14V10L16 6Z" fill="white" opacity="0.9"/>
+                    <path d="M16 14L22 18V22L16 26L10 22V18L16 14Z" fill="white" opacity="0.6"/>
+                    <defs>
+                        <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32">
+                            <stop stop-color="#00d4ff"/>
+                            <stop offset="1" stop-color="#7b2ff7"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <div>
+                <h1 class="header__title">Trading Bot</h1>
+                <span class="header__subtitle">Binance Futures Testnet</span>
+            </div>
+        </div>
+        <div class="header__status">
+            <div class="status-dot" id="status-dot"></div>
+            <span class="status-text" id="status-text">Connecting…</span>
+            <span class="header__time" id="server-time">--:--:--</span>
+        </div>
+    </header>
+
+    <!-- ── Toast container ─────────────────────────────────── -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ── Main grid ───────────────────────────────────────── -->
+    <main class="dashboard" id="dashboard">
+
+        <!-- Account cards row -->
+        <section class="card-row" id="account-row">
+            <div class="metric-card" id="card-balance">
+                <div class="metric-card__icon metric-card__icon--cyan">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                </div>
+                <div class="metric-card__body">
+                    <span class="metric-card__label">Wallet Balance</span>
+                    <span class="metric-card__value" id="wallet-balance">—</span>
+                    <span class="metric-card__unit">USDT</span>
+                </div>
+            </div>
+            <div class="metric-card" id="card-available">
+                <div class="metric-card__icon metric-card__icon--green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M9 12l2 2 4-4"/></svg>
+                </div>
+                <div class="metric-card__body">
+                    <span class="metric-card__label">Available Balance</span>
+                    <span class="metric-card__value" id="available-balance">—</span>
+                    <span class="metric-card__unit">USDT</span>
+                </div>
+            </div>
+            <div class="metric-card" id="card-pnl">
+                <div class="metric-card__icon metric-card__icon--amber">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+                </div>
+                <div class="metric-card__body">
+                    <span class="metric-card__label">Unrealised PnL</span>
+                    <span class="metric-card__value" id="unrealised-pnl">—</span>
+                    <span class="metric-card__unit">USDT</span>
+                </div>
+            </div>
+            <div class="metric-card" id="card-margin">
+                <div class="metric-card__icon metric-card__icon--purple">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+                </div>
+                <div class="metric-card__body">
+                    <span class="metric-card__label">Total Margin</span>
+                    <span class="metric-card__value" id="total-margin">—</span>
+                    <span class="metric-card__unit">USDT</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main content: Trading terminal + Orders/Positions -->
+        <section class="main-grid">
+            <!-- Trading Terminal -->
+            <div class="glass-panel trading-terminal" id="trading-terminal">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+                        Trading Terminal
+                    </h2>
+                </div>
+                <form id="order-form" autocomplete="off">
+                    <!-- Side toggle -->
+                    <div class="side-toggle" id="side-toggle">
+                        <button type="button" class="side-btn side-btn--buy active" id="btn-buy" data-side="BUY">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+                            Buy / Long
+                        </button>
+                        <button type="button" class="side-btn side-btn--sell" id="btn-sell" data-side="SELL">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+                            Sell / Short
+                        </button>
+                    </div>
+
+                    <!-- Symbol -->
+                    <div class="form-group">
+                        <label class="form-label" for="input-symbol">Symbol</label>
+                        <input class="form-input" id="input-symbol" type="text" value="BTCUSDT" placeholder="e.g. BTCUSDT" required>
+                    </div>
+
+                    <!-- Order type -->
+                    <div class="form-group">
+                        <label class="form-label" for="input-type">Order Type</label>
+                        <div class="type-tabs" id="type-tabs">
+                            <button type="button" class="type-tab active" data-type="MARKET">Market</button>
+                            <button type="button" class="type-tab" data-type="LIMIT">Limit</button>
+                            <button type="button" class="type-tab" data-type="STOP_MARKET">Stop Market</button>
+                        </div>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="form-group">
+                        <label class="form-label" for="input-qty">Quantity</label>
+                        <input class="form-input" id="input-qty" type="text" value="0.001" placeholder="0.001" required>
+                    </div>
+
+                    <!-- Price (LIMIT only) -->
+                    <div class="form-group" id="group-price" style="display:none">
+                        <label class="form-label" for="input-price">Limit Price</label>
+                        <input class="form-input" id="input-price" type="text" placeholder="e.g. 65000">
+                    </div>
+
+                    <!-- Stop Price (STOP_MARKET only) -->
+                    <div class="form-group" id="group-stop" style="display:none">
+                        <label class="form-label" for="input-stop">Stop Price</label>
+                        <input class="form-input" id="input-stop" type="text" placeholder="e.g. 60000">
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit" class="submit-btn" id="submit-btn">
+                        <span class="submit-btn__text" id="submit-text">Place Buy Order</span>
+                        <div class="submit-btn__spinner" id="submit-spinner"></div>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right column: Assets + Positions + Orders -->
+            <div class="right-column">
+                <!-- Assets -->
+                <div class="glass-panel" id="assets-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            Assets
+                        </h2>
+                        <button class="refresh-btn" id="refresh-assets" title="Refresh">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                        </button>
+                    </div>
+                    <div class="table-wrap" id="assets-table-wrap">
+                        <table class="data-table" id="assets-table">
+                            <thead>
+                                <tr><th>Asset</th><th>Wallet Balance</th><th>Available</th></tr>
+                            </thead>
+                            <tbody id="assets-body">
+                                <tr><td colspan="3" class="empty-state">Loading…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Positions -->
+                <div class="glass-panel" id="positions-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+                            Open Positions
+                        </h2>
+                    </div>
+                    <div class="table-wrap" id="positions-table-wrap">
+                        <table class="data-table" id="positions-table">
+                            <thead>
+                                <tr><th>Symbol</th><th>Side</th><th>Size</th><th>Entry Price</th><th>Mark Price</th><th>PnL</th></tr>
+                            </thead>
+                            <tbody id="positions-body">
+                                <tr><td colspan="6" class="empty-state">No open positions</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Open Orders -->
+                <div class="glass-panel" id="orders-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                            Open Orders
+                        </h2>
+                    </div>
+                    <div class="table-wrap" id="orders-table-wrap">
+                        <table class="data-table" id="orders-table">
+                            <thead>
+                                <tr><th>ID</th><th>Symbol</th><th>Side</th><th>Type</th><th>Qty</th><th>Price</th><th>Status</th><th></th></tr>
+                            </thead>
+                            <tbody id="orders-body">
+                                <tr><td colspan="8" class="empty-state">No open orders</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <span>Binance Futures Testnet • Trading Bot Dashboard</span>
+        <span id="auto-refresh-label">Auto-refresh: <strong>5s</strong></span>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
