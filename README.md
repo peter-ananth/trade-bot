@@ -1,6 +1,6 @@
 # Binance Futures Testnet – Trading Bot
 
-A clean, production-grade Python CLI application for placing orders on **Binance Futures Testnet (USDT-M)**.
+A clean, production-grade Python application for placing orders on **Binance Futures Testnet (USDT-M)** — featuring both a powerful CLI and a modern real-time web dashboard.
 
 ---
 
@@ -13,11 +13,17 @@ trading_bot/
 │   ├── client.py            # Binance Futures REST client (signing, HTTP, errors)
 │   ├── orders.py            # Order placement logic + pretty output
 │   ├── validators.py        # Input validation (raises ValueError with clear messages)
-│   └── logging_config.py   # Structured logging – file (DEBUG) + console (INFO+)
+│   └── logging_config.py    # Structured logging – file (DEBUG) + console (INFO+)
+├── dashboard/
+│   ├── index.html           # Dashboard page structure
+│   ├── style.css            # Premium dark theme with glassmorphism
+│   └── app.js               # API calls, DOM updates, animations
 ├── cli.py                   # CLI entry point (argparse)
+├── server.py                # FastAPI web server (dashboard + REST API)
 ├── logs/
 │   ├── market_order_sample.log
 │   └── limit_order_sample.log
+├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
@@ -31,11 +37,11 @@ trading_bot/
 - Python 3.9 or newer
 - pip
 
-### 2. Clone / unzip the project
+### 2. Clone the repository
 
 ```bash
-unzip trading_bot.zip   # or: git clone <repo-url>
-cd trading_bot
+git clone https://github.com/peter-ananth/trade-bot.git
+cd trade-bot
 ```
 
 ### 3. Create a virtual environment (recommended)
@@ -61,8 +67,6 @@ pip install -r requirements.txt
 
 ### 6. Configure credentials
 
-**Option A – `.env` file (recommended for local dev)**
-
 Create a file named `.env` in the project root:
 
 ```dotenv
@@ -70,18 +74,71 @@ BINANCE_API_KEY=your_api_key_here
 BINANCE_API_SECRET=your_api_secret_here
 ```
 
-**Option B – Environment variables**
-
-```bash
-export BINANCE_API_KEY=your_api_key_here
-export BINANCE_API_SECRET=your_api_secret_here
-```
-
-**Option C – CLI flags** (see examples below)
+> **Note:** The `.env` file is git-ignored and will never be committed to the repository.
 
 ---
 
-## How to Run
+## Web Dashboard
+
+The dashboard provides a premium, real-time trading interface served by a FastAPI backend.
+
+### Start the dashboard
+
+```bash
+python server.py
+```
+
+Open **http://localhost:8000** in your browser.
+
+### Dashboard Features
+
+| Feature             | Description                                                     |
+|---------------------|-----------------------------------------------------------------|
+| **Account Overview**| Wallet balance, available balance, unrealised PnL, total margin |
+| **Trading Terminal**| Place Buy/Sell orders (Market, Limit, Stop Market) instantly     |
+| **Assets Table**    | Non-zero asset balances (BTC, USDT, USDC, etc.)                 |
+| **Open Positions**  | Active positions with entry price, mark price, and live PnL     |
+| **Open Orders**     | All open orders with one-click cancel                           |
+| **Auto-Refresh**    | Data refreshes every 5 seconds with value-change animations     |
+| **Toast Alerts**    | Success / error notifications for every action                  |
+
+### Dashboard Screenshots
+
+The dashboard uses a dark glassmorphic theme with neon accents, ambient background glows, and smooth micro-animations.
+
+### Server Options
+
+```bash
+python server.py --host 0.0.0.0 --port 3000    # Custom host/port
+python server.py --reload                        # Auto-reload on code changes
+```
+
+### REST API Endpoints
+
+All endpoints are also available for programmatic use:
+
+| Method   | Endpoint           | Description                          |
+|----------|--------------------|--------------------------------------|
+| `GET`    | `/api/account`     | Account balance and margin info      |
+| `GET`    | `/api/orders`      | Open orders (optional `?symbol=`)    |
+| `GET`    | `/api/positions`   | Active positions (non-zero only)     |
+| `POST`   | `/api/order`       | Place a new order (JSON body)        |
+| `DELETE` | `/api/order`       | Cancel an order (`?symbol=&order_id=`) |
+| `GET`    | `/api/server-time` | Binance server time                  |
+
+#### Example: Place an order via API
+
+```bash
+curl -X POST http://localhost:8000/api/order \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","side":"BUY","type":"MARKET","quantity":"0.001"}'
+```
+
+---
+
+## CLI Usage
+
+The CLI remains fully functional for terminal-based workflows.
 
 ### Place a MARKET BUY order
 
@@ -95,7 +152,7 @@ python cli.py order --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001
 python cli.py order --symbol ETHUSDT --side SELL --type LIMIT --quantity 0.01 --price 3100.50
 ```
 
-### Place a STOP_MARKET BUY order (bonus order type)
+### Place a STOP_MARKET BUY order
 
 ```bash
 python cli.py order \
@@ -112,36 +169,29 @@ python cli.py order \
 python cli.py account
 ```
 
-### List open orders (all symbols)
+### List open orders
 
 ```bash
-python cli.py open-orders
+python cli.py open-orders                     # All symbols
+python cli.py open-orders --symbol BTCUSDT    # Specific symbol
 ```
 
-### List open orders for a specific symbol
-
-```bash
-python cli.py open-orders --symbol BTCUSDT
-```
-
-### Pass credentials inline (CI / one-off use)
+### Pass credentials inline
 
 ```bash
 python cli.py --api-key YOUR_KEY --api-secret YOUR_SECRET \
   order --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001
 ```
 
-### Enable verbose (DEBUG) logging to the console
+### Enable verbose (DEBUG) logging
 
 ```bash
 python cli.py -v order --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001
-# or
-python cli.py --log-level DEBUG order ...
 ```
 
 ---
 
-## Sample Output
+## Sample CLI Output
 
 ```
 ╔══════════════════════════════════════════════╗
@@ -192,7 +242,7 @@ All activity is written to `logs/trading_bot.log` (rotating, up to 5 MB × 3 fil
 
 ## Validation & Error Handling
 
-The bot validates all inputs **before** hitting the network:
+All inputs are validated **before** hitting the network:
 
 | Field        | Rules                                                  |
 |--------------|--------------------------------------------------------|
@@ -203,29 +253,28 @@ The bot validates all inputs **before** hitting the network:
 | `price`      | Required for `LIMIT`; forbidden for `MARKET`           |
 | `stop_price` | Required for `STOP_MARKET`                             |
 
-Network / API errors produce a descriptive failure line and exit with a non-zero code, making it safe to use in scripts.
+Network / API errors produce a descriptive failure line and exit with a non-zero code.
+
+---
+
+## Tech Stack
+
+| Layer     | Technology                                                |
+|-----------|-----------------------------------------------------------|
+| Language  | Python 3.9+                                               |
+| API Client| `requests` with HMAC-SHA256 signing and retry             |
+| CLI       | `argparse` with sub-commands                              |
+| Web Server| FastAPI + Uvicorn                                         |
+| Frontend  | Vanilla HTML / CSS / JavaScript                           |
+| Design    | Glassmorphic dark theme, ambient glows, micro-animations  |
+| Logging   | `logging` with `RotatingFileHandler`                      |
 
 ---
 
 ## Assumptions
 
-- **Testnet only.** The base URL is hardcoded to `https://testnet.binancefuture.com`. Pass `--base-url` to override.
+- **Testnet only.** The base URL defaults to `https://testnet.binancefuture.com`. Override with `--base-url` (CLI) or `BINANCE_BASE_URL` env var (dashboard).
 - **USDT-M perpetual futures.** Spot or coin-margined endpoints are not supported.
-- **`timeInForce` defaults to `GTC`** for LIMIT orders. This can be changed in `client.py` if needed.
-- **Quantity precision** is passed as-is. If the exchange rejects due to lot-size filters, round your quantity to the required step size (e.g., 3 decimal places for BTCUSDT).
+- **`timeInForce` defaults to `GTC`** for LIMIT orders.
+- **Quantity precision** is passed as-is. If the exchange rejects due to lot-size filters, round your quantity accordingly.
 - Credentials are never logged (the `signature` field is stripped from all debug output).
-
----
-
-## Bonus: STOP_MARKET orders
-
-A third order type (`STOP_MARKET`) is supported out of the box. It triggers a market order when the price crosses the specified `--stop-price`, useful for stop-loss placement:
-
-```bash
-python cli.py order \
-  --symbol BTCUSDT \
-  --side SELL \
-  --type STOP_MARKET \
-  --quantity 0.001 \
-  --stop-price 60000
-```
